@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMU Medical Entrance: Paper 2 (Integration Marathon)</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Typography & Aesthetics */
+        body {
+            font-family: 'Times New Roman', serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .sans-safe {
+            font-family: ui-sans-serif, system-ui, sans-serif;
+        }
+        .paper-card {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-top: 6px solid #0f172a;
+        }
+        /* Custom Scrollbar */
+        .scroller::-webkit-scrollbar {
+            width: 8px;
+        }
+        .scroller::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .scroller::-webkit-scrollbar-thumb {
+            background: #94a3b8; 
+            border-radius: 4px;
+        }
+        .scroller::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+        /* Visuals */
+        .chart-grid {
+            stroke: #e2e8f0;
+            stroke-dasharray: 4;
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+const { useState, useEffect, useRef, useMemo } = React;
+
+// --- VISUALIZATION COMPONENTS (Section B) ---
+
+const VaccineChart = () => (
+    <div className="w-full h-64 bg-white p-4 border border-gray-200 shadow-sm flex flex-col">
+        <h4 className="text-center font-bold mb-4 text-sm">Vaccine Protection: Delta vs Omicron</h4>
+        <div className="flex-grow flex items-end justify-around pb-6 relative">
+            {/* Grid lines */}
+            <div className="absolute inset-0 border-l border-b border-gray-400 pointer-events-none"></div>
+            
+            {/* Delta Group */}
+            <div className="flex flex-col items-center gap-1 group">
+                <div className="flex gap-1 items-end h-40">
+                    <div className="w-8 bg-blue-600 h-[80%] relative group-hover:opacity-80 transition-all"><span className="absolute -top-4 w-full text-center text-xs font-bold">80%</span></div>
+                    <div className="w-8 bg-red-600 h-[95%] relative group-hover:opacity-80 transition-all"><span className="absolute -top-4 w-full text-center text-xs font-bold">95%</span></div>
+                </div>
+                <span className="font-bold text-sm mt-2">Delta</span>
+            </div>
+
+            {/* Omicron Group */}
+            <div className="flex flex-col items-center gap-1 group">
+                <div className="flex gap-1 items-end h-40">
+                    <div className="w-8 bg-blue-400 h-[30%] relative group-hover:opacity-80 transition-all"><span className="absolute -top-4 w-full text-center text-xs font-bold">30%</span></div>
+                    <div className="w-8 bg-red-400 h-[90%] relative group-hover:opacity-80 transition-all"><span className="absolute -top-4 w-full text-center text-xs font-bold">90%</span></div>
+                </div>
+                <span className="font-bold text-sm mt-2">Omicron</span>
+            </div>
+        </div>
+        <div className="flex justify-center gap-4 text-xs">
+            <div className="flex items-center gap-1"><div className="w-3 h-3 bg-blue-600"></div>Infection</div>
+            <div className="flex items-center gap-1"><div className="w-3 h-3 bg-red-600"></div>Severe Disease</div>
+        </div>
+    </div>
+);
+
+const AntibioticGraph = () => (
+    <div className="w-full h-64 bg-white p-4 border border-gray-200 shadow-sm">
+        <h4 className="text-center font-bold mb-2 text-sm">Rise of Resistance (% Strains)</h4>
+        <div className="w-full h-48 relative">
+            <svg viewBox="0 0 300 150" className="w-full h-full overflow-visible">
+                {/* Axes */}
+                <line x1="0" y1="150" x2="300" y2="150" stroke="black" strokeWidth="1"/>
+                <line x1="0" y1="0" x2="0" y2="150" stroke="black" strokeWidth="1"/>
+                
+                {/* 50% Threshold Line */}
+                <line x1="0" y1="75" x2="300" y2="75" stroke="red" strokeDasharray="4" opacity="0.5"/>
+                <text x="5" y="72" fontSize="8" fill="red">50% Resistance</text>
+
+                {/* Penicillin (1943 intro -> 1960 hit 50%) */}
+                {/* Mapping: 1940=0x, 2010=300x. Total 70 years. 300px/70yr = 4.2px/yr */}
+                <path d="M12,145 Q40,140 85,75" fill="none" stroke="#16a34a" strokeWidth="2"/>
+                <text x="85" y="70" fontSize="8" fill="#16a34a">Penicillin (1960)</text>
+
+                {/* Methicillin (1960 intro -> 1990 hit 50%) */}
+                <path d="M85,145 Q150,140 214,75" fill="none" stroke="#2563eb" strokeWidth="2"/>
+                <text x="214" y="70" fontSize="8" fill="#2563eb">Methicillin (1990)</text>
+
+                {/* Vancomycin (1958 intro -> 2010 hit 50%) */}
+                <path d="M77,148 Q200,145 300,75" fill="none" stroke="#d97706" strokeWidth="2"/>
+                <text x="250" y="85" fontSize="8" fill="#d97706">Vancomycin</text>
+            </svg>
+        </div>
+        <div className="flex justify-between text-xs mt-1 text-gray-500">
+            <span>1940</span>
+            <span>1960</span>
+            <span>1980</span>
+            <span>2000</span>
+            <span>2010</span>
+        </div>
+    </div>
+);
+
+const HospitalPie = () => (
+    <div className="w-full bg-white p-4 border border-gray-200 shadow-sm flex flex-col md:flex-row gap-4 justify-center items-center">
+        <div className="text-center">
+            <h5 className="font-bold text-xs mb-2">2020 Capacity</h5>
+            <div className="w-32 h-32 rounded-full relative" style={{background: 'conic-gradient(#ef4444 0% 40%, #3b82f6 40% 80%, #f59e0b 80% 100%)'}}></div>
+            <div className="text-xs mt-2 text-left space-y-1">
+                <span className="block text-red-500 font-bold">● Covid 40%</span>
+                <span className="block text-blue-500 font-bold">● Elective 40%</span>
+                <span className="block text-amber-500 font-bold">● Emergency 20%</span>
+            </div>
+        </div>
+        <div className="h-32 w-px bg-gray-300 hidden md:block"></div>
+        <div className="text-center">
+            <h5 className="font-bold text-xs mb-2">2023 Capacity</h5>
+            <div className="w-32 h-32 rounded-full relative" style={{background: 'conic-gradient(#ef4444 0% 5%, #3b82f6 5% 35%, #f59e0b 35% 55%, #1f2937 55% 100%)'}}></div>
+            <div className="text-xs mt-2 text-left space-y-1">
+                <span className="block text-red-500 font-bold">● Covid 5%</span>
+                <span className="block text-blue-500 font-bold">● Elective 30%</span>
+                <span className="block text-gray-800 font-bold">● Closed (Staff) 45%</span>
+            </div>
+        </div>
+    </div>
+);
+
+const CostCureScatter = () => (
+    <div className="w-full h-64 bg-white p-4 border border-gray-200 shadow-sm relative">
+        <h4 className="text-center font-bold mb-2 text-sm">Cost ($) vs Cure Rate (%)</h4>
+        <svg viewBox="0 0 300 150" className="w-full h-full overflow-visible">
+            {/* Axes */}
+            <line x1="20" y1="130" x2="280" y2="130" stroke="black" strokeWidth="1"/>
+            <line x1="20" y1="10" x2="20" y2="130" stroke="black" strokeWidth="1"/>
+            <text x="150" y="145" fontSize="10" textAnchor="middle">Cost ($)</text>
+            <text x="10" y="75" fontSize="10" transform="rotate(-90 10,75)" textAnchor="middle">Cure Rate</text>
+
+            {/* Drug A: $100, 20% */}
+            <circle cx="30" cy="110" r="4" fill="#64748b"/>
+            <text x="30" y="120" fontSize="8" textAnchor="middle">A ($100)</text>
+
+            {/* Drug B: $500, 40% */}
+            <circle cx="40" cy="90" r="4" fill="#64748b"/>
+            <text x="40" y="85" fontSize="8" textAnchor="middle">B ($500)</text>
+
+            {/* Drug C: $2M, 95% - Needs to be visibly outlier */}
+            <circle cx="270" cy="20" r="5" fill="#ef4444"/>
+            <text x="270" y="15" fontSize="8" textAnchor="end" fontWeight="bold">C ($2M, 95%)</text>
+            
+            {/* Break in axis */}
+            <line x1="100" y1="125" x2="110" y2="135" stroke="black" strokeWidth="1"/>
+            <line x1="105" y1="125" x2="115" y2="135" stroke="black" strokeWidth="1"/>
+        </svg>
+    </div>
+);
+
+const SepsisFlowchart = () => (
+    <div className="w-full bg-white p-4 border border-gray-200 shadow-sm flex flex-col items-center gap-2 text-xs font-bold">
+        <div className="p-2 border-2 border-black rounded bg-gray-100">Suspect Sepsis?</div>
+        <div className="h-4 w-px bg-black"></div>
+        <div className="p-2 border-2 border-black rounded bg-blue-50">Measure Lactate</div>
+        <div className="h-4 w-px bg-black"></div>
+        <div className="flex items-center gap-2">
+            <div className="text-gray-500">Lactate &gt; 2?</div>
+            <div className="w-4 h-px bg-black"></div>
+            <div className="p-2 border-2 border-black rounded bg-yellow-50">Fluids (30mL/kg)</div>
+        </div>
+        <div className="h-4 w-px bg-black"></div>
+        <div className="p-2 border-2 border-black rounded bg-red-50 w-full text-center">
+            MAP &lt; 65 after fluids?
+            <div className="flex justify-between mt-2">
+                <div className="text-green-700">NO → Monitor</div>
+                <div className="text-red-700 font-bold">YES → Vasopressors</div>
+            </div>
+        </div>
+    </div>
+);
+
+// --- DATASET & QUESTIONS ---
+
+const SECTION_A_CONTENT = (
+    <div className="space-y-6 text-justify">
+        <div className="p-4 bg-slate-50 border-l-4 border-slate-600">
+            <h3 className="font-bold text-lg mb-2">Genetic Penetrance in FH</h3>
+            <p className="mb-4">"Unlike Mendelian traits with 100% penetrance, LDLR mutations exhibit variable expressivity. While 1 in 250 people carry the gene, only 60% develop premature Coronary Artery Disease (CAD) by age 50. This discrepancy suggests environmental modulation. Statins are the first-line therapy, but efficacy varies by mutation type. 'Null' mutations (no receptor production) respond poorly compared to 'Defective' mutations (impaired function). Furthermore, recent data indicates that elevated Lipoprotein(a) [Lp(a)] acts as a multiplier for risk, independent of LDL cholesterol levels."</p>
+        </div>
+
+        <div>
+            <h4 className="font-bold text-sm mb-2 text-slate-800">Table 1: CAD Prevalence (Age &lt;50)</h4>
+            <table className="w-full text-sm border-collapse border border-slate-300">
+                <thead className="bg-slate-200">
+                    <tr>
+                        <th className="border p-1">Region</th>
+                        <th className="border p-1">Mutation</th>
+                        <th className="border p-1">CAD Rate</th>
+                        <th className="border p-1">Mean LDL</th>
+                    </tr>
+                </thead>
+                <tbody className="text-center">
+                    <tr><td className="border p-1">France</td><td className="border p-1">Defective</td><td className="border p-1">40%</td><td className="border p-1">190</td></tr>
+                    <tr><td className="border p-1">USA</td><td className="border p-1">Defective</td><td className="border p-1">75%</td><td className="border p-1">210</td></tr>
+                    <tr><td className="border p-1">Japan</td><td className="border p-1">Null</td><td className="border p-1">65%</td><td className="border p-1">240</td></tr>
+                    <tr><td className="border p-1">Norway</td><td className="border p-1">Null</td><td className="border p-1">80%</td><td className="border p-1">260</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div>
+            <h4 className="font-bold text-sm mb-2 text-slate-800">Table 2: Risk Stratification Score (RSS)</h4>
+            <div className="bg-white border border-slate-300 p-3 text-sm">
+                <div className="grid grid-cols-2 gap-2 mb-2">
+                    <div>Carrier: +5</div>
+                    <div>Male: +2</div>
+                    <div>Smoker: +3</div>
+                    <div>Lp(a) &gt; 50: +4</div>
+                    <div>Hypertension: +2</div>
+                </div>
+                <div className="border-t pt-2 text-xs font-bold text-slate-600">
+                    Risk Categories: Low (&lt;5), Moderate (6-9), High (10-13), Very High (&gt;14).
+                </div>
+            </div>
+        </div>
+    </div>
+);
+
+const QUESTIONS = [
+    // --- SECTION A (75s each) ---
+    { id: 1, type: 'A', q: "What finding contradicts the claim of 'genetic destiny'?", opts: ["Existence of Null mutations", "Diff CAD rates (France/USA) for same mutation", "Rarity of gene", "Statin response"], ans: 1, t: 75 },
+    { id: 2, type: 'A', q: "Which patient has the highest RSS?", opts: ["French male carrier, non-smoker, Lp(a) 30", "US female carrier, smoker, Lp(a) 60", "Japanese male non-carrier, smoker, HTN", "Norwegian female carrier, smoker, HTN"], ans: 1, t: 75 },
+    { id: 3, type: 'A', q: "A 'Null' mutation patient in Japan is likely to:", opts: ["Respond better to statins than France", "Respond worse than Defective", "Have lower LDL than France", "Have 100% CAD"], ans: 1, t: 75 },
+    { id: 4, type: 'A', q: "The 'multiplier' effect refers to:", opts: ["Being a smoker", "Null mutations", "Elevated Lp(a)", "Living in USA"], ans: 2, t: 75 },
+    { id: 5, type: 'A', q: "Calculate RSS: Male, Carrier, Smoker, Lp(a)=70, Normal BP.", opts: ["10 (High)", "12 (High)", "14 (Very High)", "15 (Very High)"], ans: 2, t: 75 }, // 2+5+3+4 = 14
+    { id: 6, type: 'A', q: "Diff in Mean LDL between France and Norway:", opts: ["20", "50", "70", "100"], ans: 2, t: 75 },
+    { id: 7, type: 'A', q: "Region with lowest CAD rate despite Defective mutation?", opts: ["France", "USA", "Japan", "Norway"], ans: 0, t: 75 },
+    { id: 8, type: 'A', q: "Refutes 'Environment plays no role':", opts: ["Norway has high LDL", "USA > France CAD rate (same mutation)", "Null worse than Defective", "Lp(a) risk"], ans: 1, t: 75 },
+    { id: 9, type: 'A', q: "Max RSS for a 'Non-Carrier'?", opts: ["9 (Mod)", "11 (High)", "13 (High)", "15 (Very High)"], ans: 1, t: 75 }, // 2+3+4+2=11
+    { id: 10, type: 'A', q: "'Null' mutations involve:", opts: ["50% capacity", "Misshapen receptor", "No production", "Overactive receptor"], ans: 2, t: 75 },
+    { id: 11, type: 'A', q: "Included in RSS but NOT in text paragraph:", opts: ["Lp(a)", "Mutation Type", "Hypertension", "CAD"], ans: 2, t: 75 },
+    { id: 12, type: 'A', q: "Correlation Mutation Type vs LDL?", opts: ["No", "Yes, Null > Defective", "Yes, France highest", "Cannot determine"], ans: 1, t: 75 },
+    { id: 13, type: 'A', q: "First-Line Therapy (Statins) most effective in:", opts: ["Japan", "Norway", "France (Defective)", "High Lp(a)"], ans: 2, t: 75 },
+    { id: 14, type: 'A', q: "'Variable expressivity' means:", opts: ["Gene present, severity varies", "Skips generation", "Only in men", "Different diseases"], ans: 0, t: 75 },
+    { id: 15, type: 'A', q: "Country suggesting lifestyle is protective?", opts: ["USA", "Norway", "Japan", "France"], ans: 3, t: 75 },
+    { id: 16, type: 'A', q: "Norway (80%) vs Global (60%) implies:", opts: ["Norway below avg", "Norway above/worse avg", "Text lying", "Better healthcare"], ans: 1, t: 75 },
+    { id: 17, type: 'A', q: "Lp(a) independent of LDL means:", opts: ["Lower LDL = Lower Lp(a)", "High risk even if LDL normal", "Lp(a) is LDL", "Statins treat Lp(a)"], ans: 1, t: 75 },
+    { id: 18, type: 'A', q: "Lowest risk in Table 1?", opts: ["France", "USA", "Japan", "Norway"], ans: 0, t: 75 },
+    { id: 19, type: 'A', q: "1 in 250 is closest to:", opts: ["0.04%", "0.4%", "4.0%", "25%"], ans: 1, t: 75 },
+    { id: 20, type: 'A', q: "Worst case genetic scenario:", opts: ["Defective + Low Lp(a)", "Null + High Lp(a)", "Non-Carrier + Smoker", "Defective + HTN"], ans: 1, t: 75 },
+
+    // --- SECTION B (60s each) ---
+    { id: 21, type: 'B', vis: 'VACCINE', q: "Data supporting 'ineffective against transmission'?", opts: ["Delta Severe 95%", "Omicron Severe 90%", "Omicron Infection 30%", "Delta Infection 80%"], ans: 2, t: 60 },
+    { id: 22, type: 'B', vis: 'VACCINE', q: "Does graph support 'shield against hospitalization'?", opts: ["No, Inf low", "Yes, Sev Dis 90%", "No, dropped", "Yes, Delta 80%"], ans: 1, t: 60 },
+    { id: 23, type: 'B', vis: 'ABX', q: "Drug maintained efficacy longest?", opts: ["Penicillin", "Methicillin", "Vancomycin", "Same"], ans: 2, t: 60 },
+    { id: 24, type: 'B', vis: 'ABX', q: "Useful life of Penicillin (Intro to 50%)?", opts: ["10 yrs", "17 yrs", "30 yrs", "50 yrs"], ans: 1, t: 60 },
+    { id: 25, type: 'B', vis: 'PIE', q: "Sector decreased most 2020->2023?", opts: ["Elective", "Emergency", "Covid", "Staff"], ans: 2, t: 60 },
+    { id: 26, type: 'B', vis: 'PIE', q: "Does Chart B support 'workforce attrition'?", opts: ["No", "Yes, Staff Closed 45%", "No, Emergency same", "Yes, Covid dropped"], ans: 1, t: 60 },
+    { id: 27, type: 'B', vis: 'SCATTER', q: "Statistical outlier in text?", opts: ["Drug A", "Drug B", "Drug C", "None"], ans: 2, t: 60 },
+    { id: 28, type: 'B', vis: 'SCATTER', q: "Cost ratio Drug C to Drug A?", opts: ["20:1", "2000:1", "20000:1", "200000:1"], ans: 2, t: 60 },
+    { id: 29, type: 'B', vis: 'FLOW', q: "Lactate 4, Fluids given, MAP 70. Next?", opts: ["Vasopressors", "Monitor", "Lactate again", "Discharge"], ans: 1, t: 60 },
+    { id: 30, type: 'B', vis: 'FLOW', q: "'Refractory to volume loading' step?", opts: ["Suspect Sepsis", "Lactate > 2", "MAP < 65 after fluids", "Vasopressors"], ans: 2, t: 60 },
+    { id: 31, type: 'B', vis: 'VACCINE', q: "Drop 80% -> 30% implies:", opts: ["Virus dead", "Vaccine prevents transmission", "Leaky against Omicron", "T-cells failed"], ans: 2, t: 60 },
+    { id: 32, type: 'B', vis: 'ABX', q: "Methicillin introduced:", opts: ["Before Penicillin 50%", "After Penicillin 50%", "1943", "2010"], ans: 1, t: 60 },
+    { id: 33, type: 'B', vis: 'PIE', q: "Total functional capacity 2023?", opts: ["100%", "55%", "45%", "30%"], ans: 1, t: 60 }, // 5+30+20 = 55
+    { id: 34, type: 'B', vis: 'SCATTER', q: "$2M budget cures how many with Drug B?", opts: ["1", "20", "400", "4,000"], ans: 3, t: 60 }, // 2m/500 = 4000
+    { id: 35, type: 'B', vis: 'FLOW', q: "MAP stands for:", opts: ["Mental Status", "Mean Arterial Pressure", "Kidney", "Antibiotic"], ans: 1, t: 60 },
+    { id: 36, type: 'B', vis: 'ABX', q: "Best illustrates 'Diminishing Returns'?", opts: ["Set 1", "Set 2 (Resistance)", "Set 4", "None"], ans: 1, t: 60 },
+    { id: 37, type: 'B', vis: 'VACCINE', q: "If Severe dropped to 20%, T-cell claim is:", opts: ["Strengthened", "Refuted", "Unchanged", "Proved"], ans: 1, t: 60 },
+    { id: 38, type: 'B', vis: 'PIE', q: "Rel decrease in Elective (40->30)?", opts: ["10%", "25%", "50%", "100%"], ans: 1, t: 60 },
+    { id: 39, type: 'B', vis: 'FLOW', q: "Lactate 1.5, give fluids?", opts: ["Yes", "No", "Only if MAP<65", "Unknown"], ans: 1, t: 60 },
+    { id: 40, type: 'B', vis: 'PIE', q: "Depicts 'Crisis of Sustainability'?", opts: ["Set 2", "Set 3", "Both", "Set 1"], ans: 2, t: 60 },
+
+    // --- SECTION C (30s each) ---
+    { id: 41, type: 'C', q: "'The drug is effective. It is also expensive.' (Albeit)", opts: ["Effective, albeit expensive", "Albeit effective, expensive", "Effective albeit it is", "Expensive, albeit effective"], ans: 0, t: 30 },
+    { id: 42, type: 'C', q: "'If I had known the side effects...' (Inversion)", opts: ["Had I known", "Did I know", "Should I know", "Were I known"], ans: 0, t: 30 },
+    { id: 43, type: 'C', q: "'Surgeon didn't realize until patient woke.' (Not until)", opts: ["Not until... did the surgeon", "Not until... the surgeon realized", "Not until... realized the surgeon", "Not until... had he"], ans: 0, t: 30 },
+    { id: 44, type: 'C', q: "'High BP. Smokes.' (Not only...)", opts: ["Not only he has", "Not only does he have", "Not only has he", "Not only having"], ans: 1, t: 30 },
+    { id: 45, type: 'C', q: "'Strict. Saves lives.' (Provided that)", opts: ["Saves lives provided it is strict", "Provided it saves, it is strict", "Strict provided it saves", "Saves provided strict"], ans: 0, t: 30 },
+    { id: 46, type: 'C', q: "'Arrived. Collapsed.' (No sooner)", opts: ["No sooner had... than", "No sooner she arrived", "No sooner did... when", "No sooner had... then"], ans: 0, t: 30 },
+    { id: 47, type: 'C', q: "'We rarely see complications.' (Inversion)", opts: ["Rarely we see", "Rarely do we see", "Rarely we do see", "Rarely see we"], ans: 1, t: 30 },
+    { id: 48, type: 'C', q: "'Do not stop under any circumstances.'", opts: ["Under no... you should", "Under no... should you", "Under no... stop", "Under no... should stop you"], ans: 1, t: 30 },
+    { id: 49, type: 'C', q: "'Expensive. Necessary.' (However)", opts: ["Expensive; however, necessary", "Expensive, however necessary", "Expensive however, necessary", "Expensive however necessary"], ans: 0, t: 30 },
+    { id: 50, type: 'C', q: "'Studied hard. Failed.' (Notwithstanding)", opts: ["Failed, notwithstanding he studied", "Notwithstanding his hard study, failed", "Studied notwithstanding failed", "Notwithstanding failed, studied"], ans: 1, t: 30 },
+    { id: 51, type: 'C', q: "'Diagnosis confirmed. Treatment began.' (Only after)", opts: ["Only after... did treatment begin", "Only after... treatment began", "Only after was...", "Only after... began treatment"], ans: 0, t: 30 },
+    { id: 52, type: 'C', q: "'I have never seen such a case.'", opts: ["Never I have", "Never have I", "Never did I", "Never saw I"], ans: 1, t: 30 },
+    { id: 53, type: 'C', q: "'Shows tumor. Shows bleed.' (As well as)", opts: ["Tumor as well as bleed", "As well as tumor, bleed", "Bleed as well as showing tumor", "All of above"], ans: 3, t: 30 },
+    { id: 54, type: 'C', q: "'Allergic to Penicillin. Allergic to Sulfa.' (Neither)", opts: ["Neither to P nor S", "Allergic to neither P nor S", "Neither is he...", "Neither P or S"], ans: 1, t: 30 },
+    { id: 55, type: 'C', q: "'Isolate patient. Infection spreads.' (Otherwise)", opts: ["Isolate; otherwise, spread", "Isolate otherwise spread", "Otherwise spread, isolate", "Isolate, otherwise, spread"], ans: 0, t: 30 },
+    { id: 56, type: 'C', q: "'Inconclusive. Ordered biopsy.' (Consequently)", opts: ["Inconclusive consequently ordered", "Inconclusive; consequently, ordered", "Consequently inconclusive ordered", "Inconclusive, consequently ordered"], ans: 1, t: 30 },
+    { id: 57, type: 'C', q: "'Try as he might...' means:", opts: ["Didn't try", "Tried hard but failed", "Could save if tried", "Tried a little"], ans: 1, t: 30 },
+    { id: 58, type: 'C', q: "'Should you experience pain...' means:", opts: ["If you", "When you", "Because you", "Unless you"], ans: 0, t: 30 },
+    { id: 59, type: 'C', q: "'Had it not been for the vaccine...' means:", opts: ["If vaccine didn't exist", "Because of vaccine", "Without vaccine", "All of above"], ans: 3, t: 30 },
+    { id: 60, type: 'C', q: "'Little did we know...' means:", opts: ["Knew a little", "Had no idea", "Knew everything", "Suspected"], ans: 1, t: 30 },
+];
+
+const App = () => {
+    const [status, setStatus] = useState('INTRO'); // INTRO, EXAM, FINISH
+    const [qIdx, setQIdx] = useState(0);
+    const [answers, setAnswers] = useState({});
+    
+    // Global Timer (60 mins hard stop)
+    const [globalTime, setGlobalTime] = useState(3600);
+    // Question Timer
+    const [qTime, setQTime] = useState(0);
+
+    const qRef = useRef(null);
+    const gRef = useRef(null);
+
+    const currentQ = QUESTIONS[qIdx];
+
+    const startExam = () => {
+        setStatus('EXAM');
+        setGlobalTime(3600);
+        setQTime(QUESTIONS[0].t);
+    };
+
+    const finishExam = () => {
+        setStatus('FINISH');
+        clearInterval(qRef.current);
+        clearInterval(gRef.current);
+    };
+
+    // Global Timer Logic
+    useEffect(() => {
+        if (status === 'EXAM') {
+            gRef.current = setInterval(() => {
+                setGlobalTime(prev => {
+                    if (prev <= 1) {
+                        finishExam();
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+            return () => clearInterval(gRef.current);
+        }
+    }, [status]);
+
+    // Question Timer Logic
+    useEffect(() => {
+        if (status === 'EXAM') {
+            setQTime(currentQ.t);
+            qRef.current = setInterval(() => {
+                setQTime(prev => {
+                    if (prev <= 1) {
+                        nextQ(true);
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+            return () => clearInterval(qRef.current);
+        }
+    }, [qIdx, status]);
+
+    const handleAns = (idx) => {
+        setAnswers(prev => ({...prev, [currentQ.id]: idx}));
+    };
+
+    const nextQ = (force) => {
+        clearInterval(qRef.current);
+        if (qIdx < QUESTIONS.length - 1) {
+            setQIdx(prev => prev + 1);
+        } else {
+            finishExam();
+        }
+    };
+
+    const formatTime = (s) => {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+    };
+
+    // Generate Report
+    const generateReport = () => {
+        let score = 0;
+        let breakdown = { A: 0, B: 0, C: 0 };
+        QUESTIONS.forEach(q => {
+            if (answers[q.id] === q.ans) {
+                score++;
+                breakdown[q.type]++;
+            }
+        });
+
+        const percent = ((score / 60) * 100).toFixed(1);
+
+        const html = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head><meta charset='utf-8'><title>Exam Report</title></head>
+            <body style="font-family: 'Times New Roman', serif;">
+                <h1 style="color: #0f172a;">CMU Medical Exam: Paper 2 Results</h1>
+                <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                <hr/>
+                <h2>Overall Score: ${score}/60 (${percent}%)</h2>
+                <p><strong>Target:</strong> 52/60 (87%)</p>
+                
+                <h3>Section Breakdown</h3>
+                <table border="1" style="border-collapse: collapse; width: 100%; text-align: center;">
+                    <tr style="background-color: #f1f5f9;"><th>Section</th><th>Correct</th><th>Total</th><th>%</th></tr>
+                    <tr><td>A: Speed Synthesis</td><td>${breakdown.A}</td><td>20</td><td>${(breakdown.A/20*100).toFixed(0)}%</td></tr>
+                    <tr><td>B: Visual Inference</td><td>${breakdown.B}</td><td>20</td><td>${(breakdown.B/20*100).toFixed(0)}%</td></tr>
+                    <tr><td>C: Grammar</td><td>${breakdown.C}</td><td>20</td><td>${(breakdown.C/20*100).toFixed(0)}%</td></tr>
+                </table>
+                <br/>
+                <h3>Diagnostic Feedback</h3>
+                <p>${percent >= 87 ? "Excellent. You are ready for the Integration Marathon." : "Below target. Focus on rapid visual synthesis."}</p>
+            </body>
+            </html>
+        `;
+
+        const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'CMU_Paper2_Results.doc';
+        link.click();
+    };
+
+    // --- RENDERERS ---
+
+    const renderContent = () => {
+        if (currentQ.type === 'A') return SECTION_A_CONTENT;
+        if (currentQ.type === 'C') return <div className="p-8 text-center text-xl italic text-gray-500">Grammar & Structure Section</div>;
+        
+        // Section B Visuals
+        switch(currentQ.vis) {
+            case 'VACCINE': return <VaccineChart />;
+            case 'ABX': return <AntibioticGraph />;
+            case 'PIE': return <HospitalPie />;
+            case 'SCATTER': return <CostCureScatter />;
+            case 'FLOW': return <SepsisFlowchart />;
+            default: return null;
+        }
+    };
+
+    if (status === 'INTRO') return (
+        <div className="min-h-screen flex items-center justify-center p-4 bg-slate-100">
+            <div className="paper-card w-full max-w-2xl p-8 rounded">
+                <h1 className="text-3xl font-bold text-center text-slate-900 mb-2">CMU Medical Entrance</h1>
+                <h2 className="text-xl text-center text-slate-600 italic mb-6">Paper 2: Integration Marathon</h2>
+                
+                <div className="bg-blue-50 border border-blue-200 p-4 rounded mb-6 text-sm space-y-2">
+                    <p><strong>Time Limit:</strong> 60 Minutes (Global Hard Stop)</p>
+                    <p><strong>Format:</strong> 60 Questions (No Return)</p>
+                    <p><strong>Target:</strong> 87% (52/60)</p>
+                    <ul className="list-disc ml-5 text-slate-700 mt-2">
+                        <li>Section A: Synthesis (75s/q)</li>
+                        <li>Section B: Visuals (60s/q)</li>
+                        <li>Section C: Grammar (30s/q)</li>
+                    </ul>
+                </div>
+
+                <button onClick={startExam} className="w-full bg-slate-900 text-white font-bold py-4 rounded hover:bg-slate-800 transition shadow-lg">
+                    START EXAMINATION
+                </button>
+            </div>
+        </div>
+    );
+
+    if (status === 'FINISH') {
+        // Calculate score for display
+        let score = 0;
+        QUESTIONS.forEach(q => { if(answers[q.id] === q.ans) score++; });
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-100">
+                <div className="paper-card w-full max-w-lg p-8 rounded text-center">
+                    <h1 className="text-2xl font-bold text-slate-900 mb-4">Exam Completed</h1>
+                    <div className="text-6xl font-bold text-blue-700 mb-2">{score}<span className="text-2xl text-gray-400">/60</span></div>
+                    <p className="text-gray-600 mb-6">Target: 52</p>
+                    <button onClick={generateReport} className="bg-green-600 text-white px-6 py-3 rounded font-bold hover:bg-green-700 shadow flex items-center justify-center gap-2 w-full">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download Grading Report
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="min-h-screen flex flex-col font-serif">
+            {/* Header */}
+            <div className="bg-slate-900 text-white p-3 shadow-md sticky top-0 z-50">
+                <div className="max-w-7xl mx-auto flex justify-between items-center sans-safe">
+                    <div className="font-bold text-lg tracking-wide">CMU Paper 2</div>
+                    <div className="flex items-center gap-6 text-sm">
+                        <div className="flex flex-col items-center">
+                            <span className="text-xs text-slate-400 uppercase">Question</span>
+                            <span className={`font-bold text-xl ${qTime < 10 ? 'text-red-400 animate-pulse' : ''}`}>{qTime}s</span>
+                        </div>
+                        <div className="h-8 w-px bg-slate-700"></div>
+                        <div className="flex flex-col items-center">
+                            <span className="text-xs text-slate-400 uppercase">Global</span>
+                            <span className="font-bold text-xl">{formatTime(globalTime)}</span>
+                        </div>
+                    </div>
+                </div>
+                {/* Progress Bar */}
+                <div className="absolute bottom-0 left-0 h-1 bg-green-500 transition-all duration-300" style={{width: `${((qIdx+1)/60)*100}%`}}></div>
+            </div>
+
+            {/* Main Content */}
+            <div className="flex-grow bg-slate-100 p-4 flex justify-center items-start pt-8">
+                <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-6 h-[80vh]">
+                    
+                    {/* Left Panel: Content/Visuals */}
+                    <div className="paper-card rounded flex flex-col overflow-hidden h-full">
+                        <div className="bg-slate-50 border-b border-slate-200 p-3 font-bold text-slate-700 flex justify-between items-center">
+                            <span>{currentQ.type === 'A' ? 'Reference Text' : currentQ.type === 'B' ? 'Data Visualization' : 'Grammar'}</span>
+                            <span className="text-xs bg-slate-200 px-2 py-1 rounded text-slate-600">
+                                {currentQ.type === 'A' ? 'Synthesis' : currentQ.type === 'B' ? 'Inference' : 'Structure'}
+                            </span>
+                        </div>
+                        <div className="p-6 overflow-y-auto scroller flex-grow">
+                            {renderContent()}
+                        </div>
+                    </div>
+
+                    {/* Right Panel: Question */}
+                    <div className="paper-card rounded flex flex-col p-8 justify-between h-full">
+                        <div>
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-2">Question {qIdx + 1} of 60</span>
+                            <h2 className="text-xl font-bold text-slate-900 leading-relaxed mb-8">{currentQ.q}</h2>
+                            <div className="space-y-3">
+                                {currentQ.opts.map((opt, i) => (
+                                    <button 
+                                        key={i}
+                                        onClick={() => handleAns(i)}
+                                        className={`w-full text-left p-4 border rounded transition-all duration-200 group ${
+                                            answers[currentQ.id] === i 
+                                            ? 'bg-blue-50 border-blue-600 text-blue-900 shadow-inner' 
+                                            : 'border-gray-300 hover:border-slate-500 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        <span className={`inline-block w-6 font-bold ${answers[currentQ.id]===i ? 'text-blue-600':'text-slate-400'}`}>
+                                            {String.fromCharCode(65+i)}
+                                        </span>
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="mt-6 pt-6 border-t border-slate-100 flex justify-end">
+                            <button 
+                                onClick={() => nextQ(false)}
+                                className="bg-slate-900 text-white font-bold py-3 px-8 rounded shadow hover:bg-slate-800 transition flex items-center gap-2"
+                            >
+                                {qIdx === 59 ? 'Submit Exam' : 'Next Question'}
+                                <LucideArrowRight size={16} />
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const LucideArrowRight = ({size}) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+);
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+</script>
+</body>
+</html>
